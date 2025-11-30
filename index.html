@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคิดเลขวิทยาศาสตร์</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            padding: 20px;
+        }
+
+        .calculator {
+            background-color: #2c2c2c;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 400px;
+            overflow: hidden;
+        }
+
+        .display {
+            background-color: #1a1a1a;
+            color: white;
+            text-align: right;
+            padding: 25px 20px;
+            font-size: 2.5rem;
+            min-height: 120px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .display .previous-operand {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            min-height: 24px;
+        }
+
+        .mode-toggle {
+            display: flex;
+            background-color: #3a3a3a;
+            padding: 10px;
+            border-bottom: 1px solid #4a4a4a;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background-color: #4a4a4a;
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .mode-btn.active {
+            background-color: #ff9500;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1px;
+            background-color: #3a3a3a;
+        }
+
+        button {
+            border: none;
+            background-color: #4a4a4a;
+            color: white;
+            font-size: 1.2rem;
+            padding: 15px 0;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #5a5a5a;
+        }
+
+        button:active {
+            background-color: #6a6a6a;
+        }
+
+        .operator {
+            background-color: #ff9500;
+        }
+
+        .operator:hover {
+            background-color: #ffaa33;
+        }
+
+        .operator:active {
+            background-color: #ffbb55;
+        }
+
+        .scientific {
+            background-color: #3a6ea5;
+        }
+
+        .scientific:hover {
+            background-color: #4a7eb5;
+        }
+
+        .scientific:active {
+            background-color: #5a8ec5;
+        }
+
+        .equals {
+            background-color: #ff9500;
+            grid-column: span 2;
+        }
+
+        .equals:hover {
+            background-color: #ffaa33;
+        }
+
+        .equals:active {
+            background-color: #ffbb55;
+        }
+
+        .clear, .delete {
+            background-color: #a6a6a6;
+            color: #1a1a1a;
+        }
+
+        .clear:hover, .delete:hover {
+            background-color: #b6b6b6;
+        }
+
+        .clear:active, .delete:active {
+            background-color: #c6c6b6;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="previous-operand"></div>
+            <div class="current-operand">0</div>
+        </div>
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="basic-mode">พื้นฐาน</button>
+            <button class="mode-btn" id="scientific-mode">วิทยาศาสตร์</button>
+        </div>
+        <div class="buttons">
+            <!-- แถวที่ 1 -->
+            <button class="clear">C</button>
+            <button class="delete">DEL</button>
+            <button class="operator">÷</button>
+            <button class="operator">×</button>
+            <button class="scientific hidden">x²</button>
+            
+            <!-- แถวที่ 2 -->
+            <button class="number">7</button>
+            <button class="number">8</button>
+            <button class="number">9</button>
+            <button class="operator">-</button>
+            <button class="scientific hidden">√</button>
+            
+            <!-- แถวที่ 3 -->
+            <button class="number">4</button>
+            <button class="number">5</button>
+            <button class="number">6</button>
+            <button class="operator">+</button>
+            <button class="scientific hidden">sin</button>
+            
+            <!-- แถวที่ 4 -->
+            <button class="number">1</button>
+            <button class="number">2</button>
+            <button class="number">3</button>
+            <button class="equals">=</button>
+            <button class="scientific hidden">cos</button>
+            
+            <!-- แถวที่ 5 -->
+            <button class="number zero">0</button>
+            <button class="number">.</button>
+            <button class="scientific hidden">tan</button>
+            <button class="scientific hidden">log</button>
+            <button class="scientific hidden">ln</button>
+            
+            <!-- แถวที่ 6 (วิทยาศาสตร์เท่านั้น) -->
+            <button class="scientific hidden">π</button>
+            <button class="scientific hidden">e</button>
+            <button class="scientific hidden">x!</button>
+            <button class="scientific hidden">x^y</button>
+            <button class="scientific hidden">1/x</button>
+        </div>
+    </div>
+
+    <script>
+        class Calculator {
+            constructor(previousOperandElement, currentOperandElement) {
+                this.previousOperandElement = previousOperandElement;
+                this.currentOperandElement = currentOperandElement;
+                this.clear();
+                this.isScientificMode = false;
+            }
+
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.updateDisplay();
+            }
+
+            delete() {
+                if (this.currentOperand === '0') return;
+                this.currentOperand = this.currentOperand.toString().slice(0, -1);
+                if (this.currentOperand === '') {
+                    this.currentOperand = '0';
+                }
+                this.updateDisplay();
+            }
+
+            appendNumber(number) {
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number;
+                } else {
+                    this.currentOperand = this.currentOperand.toString() + number.toString();
+                }
+                this.updateDisplay();
+            }
+
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                if (this.previousOperand !== '') {
+                    this.compute();
+                }
+                this.operation = operation;
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '0';
+                this.updateDisplay();
+            }
+
+            compute() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '×':
+                        computation = prev * current;
+                        break;
+                    case '÷':
+                        if (current === 0) {
+                            alert('ไม่สามารถหารด้วยศูนย์ได้');
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    case 'x^y':
+                        computation = Math.pow(prev, current);
+                        break;
+                    default:
+                        return;
+                }
+                
+                this.currentOperand = computation.toString();
+                this.operation = undefined;
+                this.previousOperand = '';
+                this.updateDisplay();
+            }
+
+            scientificFunction(func) {
+                const current = parseFloat(this.currentOperand);
+                if (isNaN(current)) return;
+                
+                let result;
+                switch (func) {
+                    case 'x²':
+                        result = current * current;
+                        break;
+                    case '√':
+                        if (current < 0) {
+                            alert('ไม่สามารถหาค่ารากที่สองของจำนวนลบได้');
+                            return;
+                        }
+                        result = Math.sqrt(current);
+                        break;
+                    case 'sin':
+                        result = Math.sin(current * Math.PI / 180); // แปลงเป็นเรเดียน
+                        break;
+                    case 'cos':
+                        result = Math.cos(current * Math.PI / 180);
+                        break;
+                    case 'tan':
+                        result = Math.tan(current * Math.PI / 180);
+                        break;
+                    case 'log':
+                        if (current <= 0) {
+                            alert('ไม่สามารถหาค่า log ของจำนวนลบหรือศูนย์ได้');
+                            return;
+                        }
+                        result = Math.log10(current);
+                        break;
+                    case 'ln':
+                        if (current <= 0) {
+                            alert('ไม่สามารถหาค่า ln ของจำนวนลบหรือศูนย์ได้');
+                            return;
+                        }
+                        result = Math.log(current);
+                        break;
+                    case 'x!':
+                        if (current < 0 || !Number.isInteger(current)) {
+                            alert('แฟกทอเรียลสามารถคำนวณได้เฉพาะจำนวนเต็มบวกเท่านั้น');
+                            return;
+                        }
+                        if (current > 170) {
+                            alert('ค่าเกินขีดจำกัดการคำนวณ');
+                            return;
+                        }
+                        result = this.factorial(current);
+                        break;
+                    case '1/x':
+                        if (current === 0) {
+                            alert('ไม่สามารถหารด้วยศูนย์ได้');
+                            return;
+                        }
+                        result = 1 / current;
+                        break;
+                    case 'π':
+                        result = Math.PI;
+                        break;
+                    case 'e':
+                        result = Math.E;
+                        break;
+                    default:
+                        return;
+                }
+                
+                this.currentOperand = result.toString();
+                this.updateDisplay();
+            }
+
+            factorial(n) {
+                if (n === 0 || n === 1) return 1;
+                let result = 1;
+                for (let i = 2; i <= n; i++) {
+                    result *= i;
+                }
+                return result;
+            }
+
+            updateDisplay() {
+                this.currentOperandElement.innerText = this.currentOperand;
+                if (this.operation != null) {
+                    this.previousOperandElement.innerText = 
+                        `${this.previousOperand} ${this.operation}`;
+                } else {
+                    this.previousOperandElement.innerText = '';
+                }
+            }
+
+            toggleMode() {
+                this.isScientificMode = !this.isScientificMode;
+                const scientificButtons = document.querySelectorAll('.scientific');
+                scientificButtons.forEach(button => {
+                    button.classList.toggle('hidden', !this.isScientificMode);
+                });
+                
+                // ปรับขนาดกริด
+                const buttonsContainer = document.querySelector('.buttons');
+                if (this.isScientificMode) {
+                    buttonsContainer.style.gridTemplateColumns = 'repeat(5, 1fr)';
+                } else {
+                    buttonsContainer.style.gridTemplateColumns = 'repeat(4, 1fr)';
+                }
+                
+                // อัพเดทปุ่มโหมด
+                const basicModeBtn = document.getElementById('basic-mode');
+                const scientificModeBtn = document.getElementById('scientific-mode');
+                basicModeBtn.classList.toggle('active', !this.isScientificMode);
+                scientificModeBtn.classList.toggle('active', this.isScientificMode);
+            }
+        }
+
+        // รับ element จาก DOM
+        const previousOperandElement = document.querySelector('.previous-operand');
+        const currentOperandElement = document.querySelector('.current-operand');
+        const numberButtons = document.querySelectorAll('.number');
+        const operatorButtons = document.querySelectorAll('.operator');
+        const equalsButton = document.querySelector('.equals');
+        const clearButton = document.querySelector('.clear');
+        const deleteButton = document.querySelector('.delete');
+        const scientificButtons = document.querySelectorAll('.scientific');
+        const basicModeBtn = document.getElementById('basic-mode');
+        const scientificModeBtn = document.getElementById('scientific-mode');
+
+        // สร้างเครื่องคิดเลข
+        const calculator = new Calculator(previousOperandElement, currentOperandElement);
+
+        // เพิ่ม event listeners
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.appendNumber(button.innerText);
+            });
+        });
+
+        operatorButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.chooseOperation(button.innerText);
+            });
+        });
+
+        equalsButton.addEventListener('click', () => {
+            calculator.compute();
+        });
+
+        clearButton.addEventListener('click', () => {
+            calculator.clear();
+        });
+
+        deleteButton.addEventListener('click', () => {
+            calculator.delete();
+        });
+
+        scientificButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.scientificFunction(button.innerText);
+            });
+        });
+
+        basicModeBtn.addEventListener('click', () => {
+            if (calculator.isScientificMode) {
+                calculator.toggleMode();
+            }
+        });
+
+        scientificModeBtn.addEventListener('click', () => {
+            if (!calculator.isScientificMode) {
+                calculator.toggleMode();
+            }
+        });
+
+        // เพิ่มการรองรับคีย์บอร์ด
+        document.addEventListener('keydown', (event) => {
+            if (event.key >= '0' && event.key <= '9') {
+                calculator.appendNumber(event.key);
+            } else if (event.key === '.') {
+                calculator.appendNumber('.');
+            } else if (event.key === '+' || event.key === '-' || event.key === '*' || event.key === '/') {
+                let operation;
+                if (event.key === '*') operation = '×';
+                else if (event.key === '/') operation = '÷';
+                else operation = event.key;
+                calculator.chooseOperation(operation);
+            } else if (event.key === 'Enter' || event.key === '=') {
+                calculator.compute();
+            } else if (event.key === 'Escape') {
+                calculator.clear();
+            } else if (event.key === 'Backspace') {
+                calculator.delete();
+            } else if (event.key === 's' || event.key === 'S') {
+                calculator.toggleMode();
+            }
+        });
+    </script>
+</body>
+</html>
